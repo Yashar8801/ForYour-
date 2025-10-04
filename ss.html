@@ -1,0 +1,160 @@
+<!--
+Surprise Heart Page
+Usage: Open this HTML file in a browser (phone or laptop). Tap/click the big heart to start the falling heart-emojis.
+Customize: change EMOJI_CHAR, TOTAL, and SOUND_URL below.
+-->
+
+<!doctype html>
+<html lang="fa">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>یه سورپرایز براش</title>
+  <style>
+    :root{--bg:#0f172a;--accent:#ff4d6d}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{
+      background: radial-gradient(circle at 10% 10%, rgba(255,77,109,0.08), transparent 10%),
+                  linear-gradient(180deg,#071028 0%, #071025 50%, #081427 100%);
+      color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden
+    }
+
+    /* Big center heart */
+    .stage{position:relative;z-index:2;text-align:center;padding:24px}
+    .heart-btn{
+      width:220px;height:220px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(180deg,#ff6b88,#ff2e6a);box-shadow:0 12px 30px rgba(255,45,106,0.22), inset 0 -6px 18px rgba(0,0,0,0.15);
+      cursor:pointer;transform:scale(1);transition:transform .18s ease;user-select:none;
+    }
+    .heart-icon{font-size:82px;filter:drop-shadow(0 6px 18px rgba(255,77,109,0.25));}
+    .heart-btn:active{transform:scale(0.96)}
+
+    .pulse{animation:pulse 1.2s ease-in-out infinite}
+    @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+    .message{margin-top:18px;font-size:18px;opacity:0.95}
+
+    /* falling emojis */
+    .emoji{position:fixed;top:-10vh;pointer-events:none;font-size:28px;will-change:transform,opacity}
+    @keyframes fall{
+      0%{transform:translateY(-20vh) rotate(0deg);opacity:1}
+      80%{opacity:1}
+      100%{transform:translateY(120vh) rotate(360deg);opacity:0}
+    }
+
+    /* subtle background hearts */
+    .bg-heart{position:fixed;inset:0;z-index:0;opacity:0.06;pointer-events:none;background-image:radial-gradient(circle at 30% 20%, rgba(255,77,109,0.16), transparent 6%), radial-gradient(circle at 70% 80%, rgba(255,77,109,0.12), transparent 6%)}
+
+    /* small helper for instructions */
+    .hint{position:fixed;left:12px;bottom:12px;background:rgba(255,255,255,0.06);padding:8px 10px;border-radius:10px;font-size:13px;z-index:3}
+
+    /* responsive tweaks */
+    @media (max-width:420px){.heart-btn{width:170px;height:170px}.heart-icon{font-size:64px}.message{font-size:16px}}
+  </style>
+</head>
+<body>
+  <div class="bg-heart" aria-hidden="true"></div>
+
+  <div class="stage" role="main">
+    <button id="heartBtn" class="heart-btn pulse" aria-label="کلیک کن"> 
+      <div class="heart-icon">❤️</div>
+    </button>
+    <div class="message">کلیک کن تا یه بارون از ایموجی‌های قلب بیاد پایین ✨</div>
+  </div>
+
+  <div class="hint">روی قلب کلیک کن — مناسب موبایل و دسکتاپ</div>
+
+  <script>
+    // Configuration — می‌تونی اینا رو تغییر بدی
+    const EMOJI_CHAR = '❤️'; // ایموجی که بیاد پایین
+    const TOTAL = 60;        // تعداد ایموجی که در کل ساخته می‌شه
+    const BURST = 14;        // هنگام اولین کلیک تعداد آنی ایجاد شده
+    const SOUND_URL = null;  // اگر خواستی یه صدای کوتاه اضافه کنی، لینک فایل mp3 بذار
+
+    const heartBtn = document.getElementById('heartBtn');
+    let created = 0;
+    let started = false;
+
+    function spawnOne(delay = 0){
+      if(created >= TOTAL) return;
+      created++;
+      const el = document.createElement('div');
+      el.className = 'emoji';
+      el.textContent = EMOJI_CHAR;
+
+      // اندازه و موقعیت تصادفی
+      const size = Math.random() * 28 + 18; // 18px - 46px
+      el.style.fontSize = size + 'px';
+      const left = Math.random() * 100; // vw
+      el.style.left = left + 'vw';
+
+      // سرعت و کمی تاخیر
+      const duration = (Math.random() * 2.8 + 3.2).toFixed(2) + 's'; // 3.2s - 6s
+      el.style.animation = `fall ${duration} linear ${delay}s forwards`;
+
+      // کوچک چرخش و مسیر x تصادفی با transform
+      const drift = (Math.random() * 60 - 30).toFixed(2); // -30 to 30 px horizontal drift via translateX
+      el.style.transform = `translateX(${drift}px)`;
+
+      // ظاهرسازی بیشتر
+      el.style.opacity = 0.98;
+      el.style.zIndex = 5;
+
+      document.body.appendChild(el);
+
+      // cleanup بعد از انیمیشن
+      setTimeout(()=>{ el.remove(); }, (parseFloat(duration) + delay) * 1000 + 500);
+    }
+
+    function burst(){
+      for(let i=0;i<BURST;i++){
+        spawnOne(i * 0.03);
+      }
+    }
+
+    function startRain(){
+      if(started) return; started = true;
+      // صدا (اختیاری)
+      if(SOUND_URL){
+        const au = new Audio(SOUND_URL);
+        au.volume = 0.9; au.play().catch(()=>{});
+      }
+
+      // یک burst اولیه
+      burst();
+      // سپس طی چند ثانیه بقیه را تدریجی بساز
+      let interval = setInterval(()=>{
+        spawnOne(0);
+        if(created >= TOTAL){ clearInterval(interval); }
+      }, 140);
+
+      // یک افکت نوری کوتاه روی قلب
+      heartBtn.classList.remove('pulse');
+      heartBtn.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:700,easing:'cubic-bezier(.2,.9,.2,1)'});
+
+      // پیام موقتی
+      const msg = document.querySelector('.message');
+      msg.textContent = 'سورپرایز تحویل داده شد ❤️';
+      setTimeout(()=>{ msg.textContent = 'کلیک کن تا دوباره بیاد پایین'; }, 2500);
+    }
+
+    // پشتیبانی از لمس و کلیک
+    heartBtn.addEventListener('click', startRain);
+    heartBtn.addEventListener('touchstart', (e)=>{ e.preventDefault(); startRain(); });
+
+    // برای کسایی که دوست دارن دوباره اجرا کنند: دوباره کلیک پاک می‌کنه و از اول میاد
+    heartBtn.addEventListener('dblclick', ()=>{
+      // reset
+      created = 0; started = false;
+      const msg = document.querySelector('.message');
+      msg.textContent = 'حاضری؟ دوباره کلیک کن';
+      heartBtn.classList.add('pulse');
+    });
+
+    // small accessibility: keyboard
+    heartBtn.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') startRain(); });
+
+    // کوچک: اگر خواستی ایموجی رو از نام و عکس خودتون استفاده کنی، می‌تونی EMOJI_CHAR رو عوض کنی
+  </script>
+</body>
+</html>
